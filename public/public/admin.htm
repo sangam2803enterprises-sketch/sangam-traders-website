@@ -1,0 +1,26 @@
+<!doctype html><html lang="te"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sangam Traders — Admin</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5fa;color:#182033;font:15px/1.5 system-ui,"Noto Sans Telugu",sans-serif}.wrap{max-width:950px;margin:auto;padding:20px}.head,.card{background:white;border:1px solid #e3e6ef;border-radius:16px;padding:18px;margin-bottom:14px}.head{background:#211b56;color:white}h1{margin:0 0 4px}.muted{color:#68738a}.head .muted{color:#d9d6f5}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{background:#f7f7fc;border-radius:12px;padding:14px}.stat b{display:block;font-size:25px}.btn{border:0;border-radius:9px;padding:9px 13px;font-weight:700;cursor:pointer}.primary{background:#5142c9;color:white}.danger{background:#fff0ef;color:#b42318}.light{background:#eeeef5;color:#30384a}input{width:100%;padding:12px;border:1px solid #ccd1dd;border-radius:9px;margin:8px 0 12px;font-size:16px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.entry{border-top:1px solid #eceef3;padding:14px 0}.status{font-size:12px;font-weight:800;text-transform:uppercase}.pending{color:#9a6700}.approved{color:#16804a}.rejected{color:#b42318}.hidden{display:none}.msg{color:#b42318;font-size:13px}@media(max-width:600px){.stats{grid-template-columns:repeat(2,1fr)}}
+</style></head><body><main class="wrap">
+<header class="head"><h1>Sangam Traders</h1><div class="muted">₹5 Content Unlock — Payment Admin</div></header>
+<section id="login" class="card"><h2>Admin Login</h2><label for="pw">Admin password</label><input id="pw" type="password" autocomplete="current-password" placeholder="Enter admin password"><button class="btn primary" onclick="login()">Login</button><p id="loginMsg" class="msg"></p></section>
+<section id="dashboard" class="hidden">
+<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2>Payment Submissions</h2><div class="row"><button class="btn light" onclick="loadData()">Refresh</button><button class="btn light" onclick="logout()">Logout</button></div></div>
+<div class="stats">
+<div class="stat"><span class="muted">Total UTRs</span><b id="total">0</b></div>
+<div class="stat"><span class="muted">Pending</span><b id="pending">0</b></div>
+<div class="stat"><span class="muted">Approved</span><b id="approved">0</b></div>
+<div class="stat"><span class="muted">Approved total</span><b id="amount">₹0</b></div>
+</div>
+<div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>All payment claims</h3><span class="muted">Verify actual ₹5 bank credit before approval.</span></div><div id="list"></div></div>
+</section>
+<script>
+async function api(url,opts={}){let r=await fetch(url,{headers:{'Content-Type':'application/json'},...opts});let d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d}
+async function login(){let m=document.getElementById('loginMsg');try{await api('/api/admin/login',{method:'POST',body:JSON.stringify({password:document.getElementById('pw').value})});show();loadData()}catch(e){m.textContent=e.message}}
+function show(){document.getElementById('login').classList.add('hidden');document.getElementById('dashboard').classList.remove('hidden')}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function loadData(){try{let d=await api('/api/admin/payments');for(let k of ['total','pending','approved'])document.getElementById(k).textContent=d.summary[k];document.getElementById('amount').textContent='₹'+d.summary.approvedAmount;let list=document.getElementById('list');if(!d.payments.length){list.innerHTML='<p class="muted">No payment submissions yet.</p>';return}list.innerHTML=d.payments.map(p=>`<div class="entry"><div class="row" style="justify-content:space-between"><b>UTR: ${esc(p.utr)}</b><span class="status ${esc(p.status)}">${esc(p.status)}</span></div><div class="muted">Submitted: ${new Date(p.createdAt).toLocaleString()}</div><div class="muted">Reference ID: ${esc(p.id)}</div>${p.status==='pending'?`<div class="row" style="margin-top:9px"><button class="btn primary" onclick="act('${esc(p.id)}','approve')">Approve & Unlock</button><button class="btn danger" onclick="act('${esc(p.id)}','reject')">Reject</button></div>`:''}</div>`).join('')}catch(e){if(e.message.includes('log in')){document.getElementById('dashboard').classList.add('hidden');document.getElementById('login').classList.remove('hidden')}}}
+async function act(id,action){if(!confirm(action==='approve'?'Have you verified the ₹5 credit in the Sangam Traders account? Approve this payment?':'Reject this payment claim?'))return;try{await api('/api/admin/'+action+'/'+encodeURIComponent(id),{method:'POST',body:'{}'});loadData()}catch(e){alert(e.message)}}
+async function logout(){await api('/api/admin/logout',{method:'POST',body:'{}'});location.reload()}
+api('/api/admin/status').then(d=>{if(d.loggedIn){show();loadData()}})
+</script></main></body></html>
