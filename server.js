@@ -511,7 +511,7 @@ app.post("/api/admin/reject/:id", adminOnly, (req, res) => {
 });
 
 // Start server
-app.listen(PORT, () => {
+app.listen(PORT, "0.0.0.0", () => {
   console.log("Sangam Traders website running on port " + PORT);
 });
 
