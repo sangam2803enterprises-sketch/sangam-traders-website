@@ -3,6 +3,17 @@ const express=require("express"), session=require("express-session"), fs=require
 const app=express(), DB=path.join(__dirname,"payments.json");
 app.use(express.json());
 app.use(express.static(path.join(__dirname,"public")));
+app.get("/",(req,res)=>{
+  res.sendFile(path.join(__dirname,"index.html"));
+});
+
+app.get("/admin.html",(req,res)=>{
+  res.sendFile(path.join(__dirname,"admin.html"));
+});
+
+app.get("/business-qr.jpg",(req,res)=>{
+  res.sendFile(path.join(__dirname,"business-qr.jpg"));
+});
 app.use(session({secret:process.env.SESSION_SECRET||"change-this-secret",resave:false,saveUninitialized:false,cookie:{httpOnly:true,sameSite:"lax",secure:process.env.NODE_ENV==="production",maxAge:7*86400000}}));
 function read(){try{return JSON.parse(fs.readFileSync(DB,"utf8"))}catch{return []}}
 function write(x){fs.writeFileSync(DB,JSON.stringify(x,null,2))}
